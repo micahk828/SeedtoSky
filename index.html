@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Seed to Sky – Outgrow Hunger</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300&display=swap');
+
+  :root {
+    --earth: #2c1a0e;
+    --bark: #4a2e1a;
+    --soil: #6b3d1e;
+    --wheat: #c9a84c;
+    --gold: #e8c84a;
+    --leaf: #4a7c3f;
+    --sprout: #7ab648;
+    --sky: #87ceeb;
+    --cream: #f5ead0;
+    --parchment: #e8d9b0;
+    --l1: #4a7c3f;
+    --l2: #c9a84c;
+    --l3: #4a90c4;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0d0a06;
+    color: var(--cream);
+    font-family: 'Crimson Pro', Georgia, serif;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  #canvas-container {
+    position: fixed; inset: 0;
+    z-index: 0;
+  }
+
+  #canvas-container canvas { display: block; }
+
+  /* ── TITLE SCREEN ── */
+  #title-screen {
+    position: fixed; inset: 0; z-index: 10;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at 50% 70%, rgba(74,124,63,0.25) 0%, transparent 70%),
+                linear-gradient(180deg, rgba(13,10,6,0.8) 0%, rgba(13,10,6,0.6) 100%);
+    backdrop-filter: blur(2px);
+    transition: opacity 0.8s ease;
+  }
+
+  #title-screen .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(3rem, 8vw, 6rem);
+    font-weight: 900;
+    color: var(--cream);
+    text-shadow: 0 0 60px rgba(201,168,76,0.6), 0 4px 8px rgba(0,0,0,0.8);
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+
+  #title-screen .logo span { color: var(--gold); }
+
+  #title-screen .tagline {
+    font-size: 1.3rem;
+    font-style: italic;
+    color: var(--wheat);
+    margin-top: 0.5rem;
+    letter-spacing: 0.15em;
+    opacity: 0.85;
+  }
+
+  #title-screen .subtitle {
+    font-size: 1rem;
+    color: var(--parchment);
+    margin-top: 1.5rem;
+    max-width: 440px;
+    text-align: center;
+    line-height: 1.7;
+    opacity: 0.75;
+  }
+
+  .btn-primary {
+    margin-top: 2.5rem;
+    padding: 1rem 3rem;
+    background: linear-gradient(135deg, var(--leaf), var(--sprout));
+    border: 2px solid var(--sprout);
+    color: #fff;
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    border-radius: 4px;
+    box-shadow: 0 0 30px rgba(122,182,72,0.4), 0 4px 16px rgba(0,0,0,0.5);
+    transition: all 0.3s ease;
+    text-transform: uppercase;
+  }
+  .btn-primary:hover {
+    background: linear-gradient(135deg, var(--sprout), #9ed65e);
+    box-shadow: 0 0 50px rgba(122,182,72,0.6), 0 6px 24px rgba(0,0,0,0.6);
+    transform: translateY(-2px);
+  }
+
+  .seed-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    animation: float 3s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+
+  /* ── HUD ── */
+  #hud {
+    position: fixed; inset: 0; z-index: 5;
+    pointer-events: none;
+    display: none;
+  }
+
+  #level-indicator {
+    position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
+    background: rgba(13,10,6,0.85);
+    border: 1px solid var(--wheat);
+    padding: 0.5rem 2rem;
+    border-radius: 30px;
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    color: var(--gold);
+    letter-spacing: 0.1em;
+    box-shadow: 0 0 20px rgba(201,168,76,0.3);
+    pointer-events: all;
+  }
+
+  #tower-progress {
+    position: absolute; right: 24px; top: 50%; transform: translateY(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    pointer-events: all;
+  }
+
+  .tower-pip {
+    width: 16px; height: 40px;
+    border-radius: 8px;
+    border: 2px solid rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.08);
+    transition: all 0.4s ease;
+    cursor: pointer;
+  }
+  .tower-pip.active { background: var(--gold); border-color: var(--gold); box-shadow: 0 0 12px var(--gold); }
+  .tower-pip.done { background: var(--sprout); border-color: var(--sprout); }
+  .tower-pip.l1 { --pip-color: var(--l1); }
+  .tower-pip.l2 { --pip-color: var(--l2); }
+  .tower-pip.l3 { --pip-color: var(--l3); }
+
+  #challenge-counter {
+    position: absolute; left: 24px; top: 50%; transform: translateY(-50%);
+    background: rgba(13,10,6,0.85);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 12px;
+    padding: 1rem;
+    min-width: 130px;
+    pointer-events: all;
+  }
+  #challenge-counter h4 {
+    font-family: 'Playfair Display', serif;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--wheat);
+    margin-bottom: 0.5rem;
+  }
+  .solved-pips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .solved-pip {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.05);
+    transition: all 0.3s ease;
+  }
+  .solved-pip.filled { background: var(--sprout); border-color: var(--sprout); box-shadow: 0 0 8px var(--sprout); }
+
+  /* ── CARD PANEL ── */
+  #card-panel {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    padding-bottom: 24px;
+    pointer-events: none;
+  }
+
+  #phase-label {
+    font-family: 'Playfair Display', serif;
+    font-size: 0.85rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--wheat);
+    margin-bottom: 12px;
+    background: rgba(13,10,6,0.7);
+    padding: 4px 18px;
+    border-radius: 20px;
+  }
+
+  #cards-row {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    pointer-events: all;
+    flex-wrap: wrap;
+    padding: 0 16px;
+    max-width: 900px;
+  }
+
+  .card {
+    width: 160px;
+    min-height: 200px;
+    border-radius: 12px;
+    padding: 1rem;
+    cursor: pointer;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    display: flex; flex-direction: column;
+    position: relative;
+    overflow: hidden;
+    animation: cardDeal 0.4s ease backwards;
+    pointer-events: all;
+  }
+
+  @keyframes cardDeal {
+    from { opacity: 0; transform: translateY(40px) rotate(var(--rot, 0deg)); }
+    to { opacity: 1; transform: translateY(0) rotate(0deg); }
+  }
+
+  .card:hover { transform: translateY(-10px) scale(1.04); }
+
+  .card.challenge {
+    background: linear-gradient(160deg, #2a1a0e, #3d2010);
+    border: 2px solid rgba(201,168,76,0.4);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.05);
+  }
+  .card.solution {
+    background: linear-gradient(160deg, #1a2e12, #253d18);
+    border: 2px solid rgba(122,182,72,0.5);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.05);
+    box-shadow: 0 8px 32px rgba(74,124,63,0.3);
+  }
+  .card.solution:hover { box-shadow: 0 16px 48px rgba(122,182,72,0.5); }
+  .card.event-good {
+    background: linear-gradient(160deg, #1a2a3e, #1d3050);
+    border: 2px solid rgba(74,144,196,0.5);
+  }
+  .card.event-bad {
+    background: linear-gradient(160deg, #2e1a1a, #3d1010);
+    border: 2px solid rgba(180,60,60,0.5);
+  }
+  .card.event-neutral {
+    background: linear-gradient(160deg, #2a2a1a, #3a3a20);
+    border: 2px solid rgba(200,180,80,0.4);
+  }
+
+  .card-type {
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    opacity: 0.6;
+    margin-bottom: 0.5rem;
+  }
+
+  .card-icon { font-size: 2rem; margin-bottom: 0.5rem; }
+
+  .card-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    line-height: 1.3;
+    margin-bottom: 0.5rem;
+    color: var(--cream);
+  }
+
+  .card-body {
+    font-size: 0.72rem;
+    line-height: 1.5;
+    color: rgba(245,234,208,0.7);
+    flex: 1;
+  }
+
+  .card-level-badge {
+    position: absolute; top: 8px; right: 8px;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.6rem; font-weight: 700;
+  }
+
+  /* ── NARRATIVE BOX ── */
+  #narrative-box {
+    position: fixed; top: 80px; left: 50%; transform: translateX(-50%);
+    z-index: 20;
+    background: rgba(13,10,6,0.92);
+    border: 1px solid rgba(201,168,76,0.3);
+    border-radius: 12px;
+    padding: 1.2rem 2rem;
+    max-width: 500px;
+    width: 90%;
+    text-align: center;
+    display: none;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.7);
+    backdrop-filter: blur(10px);
+  }
+
+  #narrative-box h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    color: var(--gold);
+    margin-bottom: 0.5rem;
+  }
+
+  #narrative-box p {
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--parchment);
+    opacity: 0.85;
+  }
+
+  #narrative-box .btn-continue {
+    margin-top: 1rem;
+    padding: 0.6rem 2rem;
+    background: transparent;
+    border: 1px solid var(--wheat);
+    color: var(--wheat);
+    font-family: 'Crimson Pro', serif;
+    font-size: 0.9rem;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.3s;
+    pointer-events: all;
+  }
+  #narrative-box .btn-continue:hover {
+    background: var(--wheat);
+    color: var(--earth);
+  }
+
+  /* ── WIN/LOSE SCREEN ── */
+  #end-screen {
+    position: fixed; inset: 0; z-index: 30;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(ellipse at 50% 50%, rgba(74,124,63,0.3) 0%, rgba(13,10,6,0.95) 70%);
+    backdrop-filter: blur(8px);
+  }
+
+  #end-screen.lose {
+    background: radial-gradient(ellipse at 50% 50%, rgba(180,60,60,0.3) 0%, rgba(13,10,6,0.95) 70%);
+  }
+
+  #end-screen h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.5rem, 6vw, 4.5rem);
+    font-weight: 900;
+    color: var(--gold);
+    text-shadow: 0 0 40px rgba(201,168,76,0.5);
+    margin-bottom: 1rem;
+  }
+
+  #end-screen p {
+    font-size: 1.2rem;
+    color: var(--parchment);
+    max-width: 500px;
+    text-align: center;
+    line-height: 1.7;
+    margin-bottom: 2rem;
+  }
+
+  /* ── SOLUTION HAND ── */
+  #solution-hand {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 25;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    padding-bottom: 20px;
+    pointer-events: none;
+  }
+
+  #hand-label {
+    font-family: 'Playfair Display', serif;
+    font-size: 0.8rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--sprout);
+    margin-bottom: 10px;
+    background: rgba(13,10,6,0.7);
+    padding: 4px 18px;
+    border-radius: 20px;
+  }
+
+  #hand-row {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    pointer-events: all;
+    flex-wrap: wrap;
+    padding: 0 16px;
+    max-width: 900px;
+  }
+
+  /* Particles */
+  .particle-container {
+    position: fixed; inset: 0; z-index: 1;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .particle {
+    position: absolute;
+    width: 4px; height: 4px;
+    background: var(--sprout);
+    border-radius: 50%;
+    opacity: 0;
+    animation: particleFloat linear infinite;
+  }
+  @keyframes particleFloat {
+    0% { opacity: 0; transform: translateY(100vh) translateX(0); }
+    10% { opacity: 0.6; }
+    90% { opacity: 0.3; }
+    100% { opacity: 0; transform: translateY(-20px) translateX(var(--dx, 20px)); }
+  }
+
+  /* Notification toast */
+  #toast {
+    position: fixed; top: 100px; left: 50%; transform: translateX(-50%);
+    z-index: 50;
+    background: rgba(13,10,6,0.95);
+    border-radius: 8px;
+    padding: 0.8rem 1.5rem;
+    font-size: 0.9rem;
+    color: var(--cream);
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+    border-left: 3px solid var(--gold);
+    max-width: 380px;
+    text-align: center;
+  }
+  #toast.visible { opacity: 1; }
+
+  .instructions-icon {
+    position: fixed; bottom: 20px; left: 20px; z-index: 10;
+    width: 36px; height: 36px;
+    background: rgba(13,10,6,0.85);
+    border: 1px solid rgba(201,168,76,0.3);
+    border-radius: 50%;
+    display: none;
+    align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--wheat);
+    font-size: 1rem;
+    transition: all 0.2s;
+  }
+  .instructions-icon:hover { border-color: var(--gold); color: var(--gold); }
+</style>
+</head>
+<body>
+
+<!-- Three.js canvas -->
+<div id="canvas-container"></div>
+
+<!-- Ambient particles -->
+<div class="particle-container" id="particles"></div>
+
+<!-- TITLE SCREEN -->
+<div id="title-screen">
+  <div class="seed-icon">🌱</div>
+  <div class="logo">Seed <span>to</span> Sky</div>
+  <div class="tagline">A Cooperative Card Game</div>
+  <div class="subtitle">Climb the tower of hunger. Solve challenges of food access, waste, and sustainability. Build a world that can feed itself.</div>
+  <button class="btn-primary" onclick="startGame()">Plant the Seed</button>
+</div>
+
+<!-- HUD -->
+<div id="hud">
+  <div id="level-indicator">Level 1 – Food Access</div>
+  <div id="tower-progress">
+    <div class="tower-pip l3" id="pip-3" title="Level 3: Sustainability"></div>
+    <div class="tower-pip l2" id="pip-2" title="Level 2: Food Waste"></div>
+    <div class="tower-pip l1 active" id="pip-1" title="Level 1: Food Access"></div>
+  </div>
+  <div id="challenge-counter">
+    <h4>Solved</h4>
+    <div class="solved-pips" id="solved-pips"></div>
+    <div style="margin-top:8px; font-size:0.7rem; color:rgba(245,234,208,0.5);">3 to advance</div>
+  </div>
+</div>
+
+<!-- Narrative box -->
+<div id="narrative-box">
+  <h3 id="narrative-title"></h3>
+  <p id="narrative-text"></p>
+  <button class="btn-continue" id="narrative-btn" onclick="narrativeContinue()">Continue →</button>
+</div>
+
+<!-- Card panel (challenge shown) -->
+<div id="card-panel">
+  <div id="phase-label">Challenge Drawn</div>
+  <div id="cards-row"></div>
+</div>
+
+<!-- Solution hand -->
+<div id="solution-hand">
+  <div id="hand-label">Choose a Solution</div>
+  <div id="hand-row"></div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- End screen -->
+<div id="end-screen">
+  <h2 id="end-title"></h2>
+  <p id="end-text"></p>
+  <button class="btn-primary" onclick="resetGame()">Play Again</button>
+</div>
+
+<div class="instructions-icon" id="info-btn" onclick="showInstructions()">?</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ═══════════════════════════════════════════════════
+// THREE.JS TOWER SCENE
+// ═══════════════════════════════════════════════════
+let scene, camera, renderer, animId;
+let towerGroup, floatingLeaves = [], particles3d = [];
+let targetCamY = 0, targetCamZ = 18;
+let currentCamY = 0, currentCamZ = 18;
+
+const LEVEL_Y = [0, 5, 10]; // Y positions for each level floor
+
+function initThree() {
+  scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x0d0a06, 0.04);
+  scene.background = new THREE.Color(0x0d0a06);
+
+  camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 200);
+  camera.position.set(0, 2, 18);
+  camera.lookAt(0, 3, 0);
+
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+  // Lights
+  const ambient = new THREE.AmbientLight(0x2a1a08, 0.8);
+  scene.add(ambient);
+
+  const sun = new THREE.DirectionalLight(0xfff0c0, 1.5);
+  sun.position.set(5, 20, 10);
+  sun.castShadow = true;
+  scene.add(sun);
+
+  const fill = new THREE.PointLight(0x4a7c3f, 2, 30);
+  fill.position.set(-4, 8, 4);
+  scene.add(fill);
+
+  const skyGlow = new THREE.PointLight(0x87ceeb, 1, 40);
+  skyGlow.position.set(0, 18, 0);
+  scene.add(skyGlow);
+
+  buildTower();
+  buildGround();
+  spawnLeaves();
+  spawnStars();
+
+  window.addEventListener('resize', onResize);
+  animate();
+}
+
+function buildTower() {
+  towerGroup = new THREE.Group();
+  scene.add(towerGroup);
+
+  const stoneMat = new THREE.MeshLambertMaterial({ color: 0x5a4a3a });
+  const darkStoneMat = new THREE.MeshLambertMaterial({ color: 0x3a2a1a });
+  const goldMat = new THREE.MeshLambertMaterial({ color: 0xc9a84c, emissive: 0x3a2a00 });
+
+  // Main tower shaft (3 sections)
+  const sectionColors = [0x3d5c32, 0x8a6a20, 0x2a5a7a];
+  const sectionEmissive = [0x0a1a08, 0x1a1000, 0x001020];
+  const labels = ['Access', 'Waste', 'Sustainability'];
+
+  for (let i = 0; i < 3; i++) {
+    const y = LEVEL_Y[i];
+
+    // Platform floor
+    const floorGeo = new THREE.CylinderGeometry(3.2, 3.5, 0.4, 8);
+    const floorMat = new THREE.MeshLambertMaterial({
+      color: sectionColors[i],
+      emissive: sectionEmissive[i]
+    });
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.position.y = y;
+    floor.castShadow = true;
+    floor.receiveShadow = true;
+    towerGroup.add(floor);
+
+    // Pillar between floors
+    if (i < 2) {
+      const pillarGeo = new THREE.CylinderGeometry(1.0, 1.0, 5, 8);
+      const pillar = new THREE.Mesh(pillarGeo, darkStoneMat);
+      pillar.position.y = y + 2.7;
+      pillar.castShadow = true;
+      towerGroup.add(pillar);
+    }
+
+    // Corner pillars on each floor
+    for (let j = 0; j < 4; j++) {
+      const angle = (j / 4) * Math.PI * 2 + Math.PI / 4;
+      const pillarSmGeo = new THREE.CylinderGeometry(0.2, 0.2, 1.2, 6);
+      const ps = new THREE.Mesh(pillarSmGeo, stoneMat);
+      ps.position.set(Math.cos(angle) * 2.8, y + 0.8, Math.sin(angle) * 2.8);
+      towerGroup.add(ps);
+
+      // Torch glow
+      const torchLight = new THREE.PointLight(
+        [0xe05a20, 0xc9a84c, 0x60c0e0][i], 0.8, 4
+      );
+      torchLight.position.set(Math.cos(angle) * 2.6, y + 1.5, Math.sin(angle) * 2.6);
+      towerGroup.add(torchLight);
+    }
+
+    // Level number ring
+    const ringGeo = new THREE.TorusGeometry(3.3, 0.08, 8, 40);
+    const ringMat = new THREE.MeshLambertMaterial({ color: 0xc9a84c, emissive: 0x332200 });
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = y + 0.22;
+    towerGroup.add(ring);
+  }
+
+  // Top – glowing orb / fruit
+  const topGeo = new THREE.SphereGeometry(0.9, 16, 16);
+  const topMat = new THREE.MeshLambertMaterial({ color: 0xe8c84a, emissive: 0x6a4a00 });
+  const topOrb = new THREE.Mesh(topGeo, topMat);
+  topOrb.position.y = LEVEL_Y[2] + 3;
+  towerGroup.add(topOrb);
+
+  const orbLight = new THREE.PointLight(0xfff0a0, 3, 12);
+  orbLight.position.y = LEVEL_Y[2] + 3;
+  towerGroup.add(orbLight);
+
+  // Vines spiraling up
+  buildVines();
+
+  // Staircase
+  buildStairs();
+}
+
+function buildVines() {
+  const vineMat = new THREE.MeshLambertMaterial({ color: 0x2d5e22 });
+  for (let v = 0; v < 2; v++) {
+    const startAngle = v * Math.PI;
+    const points = [];
+    for (let t = 0; t <= 60; t++) {
+      const angle = startAngle + (t / 60) * Math.PI * 4;
+      const y = (t / 60) * 13 - 0.5;
+      const r = 1.3 + Math.sin(t * 0.3) * 0.2;
+      points.push(new THREE.Vector3(Math.cos(angle) * r, y, Math.sin(angle) * r));
+    }
+    const curve = new THREE.CatmullRomCurve3(points);
+    const tubeGeo = new THREE.TubeGeometry(curve, 60, 0.06, 5, false);
+    const vine = new THREE.Mesh(tubeGeo, vineMat);
+    towerGroup.add(vine);
+
+    // Leaves along vine
+    for (let l = 0; l < 15; l++) {
+      const t = l / 15;
+      const pt = curve.getPoint(t);
+      const leafGeo = new THREE.SphereGeometry(0.18, 5, 5);
+      leafGeo.scale(1.5, 0.3, 1);
+      const leafMat = new THREE.MeshLambertMaterial({ color: 0x4a8a30 });
+      const leaf = new THREE.Mesh(leafGeo, leafMat);
+      leaf.position.copy(pt);
+      leaf.rotation.y = Math.random() * Math.PI * 2;
+      leaf.rotation.z = (Math.random() - 0.5) * 0.8;
+      towerGroup.add(leaf);
+    }
+  }
+}
+
+function buildStairs() {
+  const stairMat = new THREE.MeshLambertMaterial({ color: 0x4a3a2a });
+  // Small spiral stairs going up
+  for (let s = 0; s < 24; s++) {
+    const angle = (s / 24) * Math.PI * 6;
+    const y = (s / 24) * 12;
+    const r = 1.8;
+    const stepGeo = new THREE.BoxGeometry(0.7, 0.15, 0.4);
+    const step = new THREE.Mesh(stepGeo, stairMat);
+    step.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
+    step.rotation.y = -angle;
+    towerGroup.add(step);
+  }
+}
+
+function buildGround() {
+  // Ground plane
+  const groundGeo = new THREE.CircleGeometry(30, 32);
+  const groundMat = new THREE.MeshLambertMaterial({ color: 0x1a0e06 });
+  const ground = new THREE.Mesh(groundGeo, groundMat);
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -1;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  // Soil ring near tower base
+  const soilGeo = new THREE.RingGeometry(2, 8, 32);
+  const soilMat = new THREE.MeshLambertMaterial({ color: 0x2c1a0e, side: THREE.DoubleSide });
+  const soil = new THREE.Mesh(soilGeo, soilMat);
+  soil.rotation.x = -Math.PI / 2;
+  soil.position.y = -0.9;
+  scene.add(soil);
+
+  // Scattered rocks
+  const rockMat = new THREE.MeshLambertMaterial({ color: 0x3a3028 });
+  for (let i = 0; i < 20; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 5 + Math.random() * 18;
+    const rockGeo = new THREE.DodecahedronGeometry(0.2 + Math.random() * 0.4, 0);
+    const rock = new THREE.Mesh(rockGeo, rockMat);
+    rock.position.set(Math.cos(angle) * dist, -0.8, Math.sin(angle) * dist);
+    rock.rotation.set(Math.random(), Math.random(), Math.random());
+    scene.add(rock);
+  }
+
+  // Wheat stalks
+  for (let i = 0; i < 30; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 6 + Math.random() * 14;
+    const h = 0.5 + Math.random() * 1.0;
+    const stalkGeo = new THREE.CylinderGeometry(0.02, 0.04, h, 4);
+    const stalkMat = new THREE.MeshLambertMaterial({ color: 0xa08030 });
+    const stalk = new THREE.Mesh(stalkGeo, stalkMat);
+    stalk.position.set(Math.cos(angle) * dist, -0.9 + h / 2, Math.sin(angle) * dist);
+    scene.add(stalk);
+  }
+}
+
+function spawnLeaves() {
+  for (let i = 0; i < 20; i++) {
+    const leafGeo = new THREE.SphereGeometry(0.12, 4, 4);
+    leafGeo.scale(2, 0.4, 1);
+    const hue = Math.random() > 0.5 ? 0x4a8a30 : 0x6ab040;
+    const leafMat = new THREE.MeshLambertMaterial({ color: hue });
+    const leaf = new THREE.Mesh(leafGeo, leafMat);
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 2 + Math.random() * 10;
+    leaf.position.set(
+      Math.cos(angle) * dist,
+      Math.random() * 14 + 1,
+      Math.sin(angle) * dist
+    );
+    leaf.userData = {
+      speed: 0.002 + Math.random() * 0.005,
+      angle: angle,
+      dist: dist,
+      wobble: Math.random() * Math.PI * 2
+    };
+    scene.add(leaf);
+    floatingLeaves.push(leaf);
+  }
+}
+
+function spawnStars() {
+  const starGeo = new THREE.BufferGeometry();
+  const positions = [];
+  for (let i = 0; i < 800; i++) {
+    positions.push(
+      (Math.random() - 0.5) * 200,
+      Math.random() * 80 + 20,
+      (Math.random() - 0.5) * 200
+    );
+  }
+  starGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.15, transparent: true, opacity: 0.6 });
+  scene.add(new THREE.Points(starGeo, starMat));
+}
+
+let time = 0;
+function animate() {
+  animId = requestAnimationFrame(animate);
+  time += 0.01;
+
+  // Floating leaves
+  floatingLeaves.forEach(leaf => {
+    leaf.userData.angle += leaf.userData.speed;
+    leaf.userData.wobble += 0.02;
+    leaf.position.x = Math.cos(leaf.userData.angle) * leaf.userData.dist;
+    leaf.position.z = Math.sin(leaf.userData.angle) * leaf.userData.dist;
+    leaf.position.y += Math.sin(leaf.userData.wobble) * 0.005;
+    leaf.rotation.z = Math.sin(leaf.userData.wobble) * 0.3;
+  });
+
+  // Tower gentle rotation
+  if (towerGroup) {
+    towerGroup.rotation.y = Math.sin(time * 0.05) * 0.08;
+  }
+
+  // Smooth camera
+  currentCamY += (targetCamY - currentCamY) * 0.04;
+  currentCamZ += (targetCamZ - currentCamZ) * 0.04;
+  camera.position.y = currentCamY;
+  camera.position.z = currentCamZ;
+  camera.lookAt(0, currentCamY + 1.5, 0);
+
+  renderer.render(scene, camera);
+}
+
+function zoomToLevel(level) {
+  // level is 0-indexed
+  targetCamY = LEVEL_Y[level] + 1;
+  targetCamZ = 10;
+}
+
+function zoomOut() {
+  targetCamY = 2;
+  targetCamZ = 18;
+}
+
+function onResize() {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+}
+
+// ═══════════════════════════════════════════════════
+// GAME DATA
+// ═══════════════════════════════════════════════════
+const LEVELS = [
+  {
+    name: "Level 1 – Food Access",
+    short: "Food Access",
+    color: "#4a7c3f",
+    description: "Communities struggle to access affordable, healthy food.",
+    challenges: [
+      { icon: "🏪", title: "No Grocery Store Nearby", body: "Your community has no nearby place to buy fresh food." },
+      { icon: "💸", title: "High Food Prices", body: "Healthy food costs more than many residents can afford." },
+      { icon: "🚌", title: "Transportation Barriers", body: "People cannot easily travel to stores that sell fresh food." }
+    ],
+    solutions: [
+      { icon: "🌿", title: "Community Garden", body: "Grow fresh food locally for the neighborhood." },
+      { icon: "🚐", title: "Mobile Farmers Market", body: "A traveling market brings produce into the area." },
+      { icon: "🤝", title: "Partner With Local Farmers", body: "Connect farms directly with the community." }
+    ],
+    events: [
+      { icon: "🔒", title: "Store Closes", body: "A local shop shuts down. Replay a challenge card.", type: "bad" },
+      { icon: "🙌", title: "Volunteer Support", body: "Community volunteers help. Skip the next challenge.", type: "good" },
+      { icon: "✂️", title: "Funding Cuts", body: "A program loses funding. You must replay this challenge.", type: "bad" }
+    ]
+  },
+  {
+    name: "Level 2 – Food Waste",
+    short: "Food Waste",
+    color: "#c9a84c",
+    description: "Large amounts of edible food are lost or thrown away.",
+    challenges: [
+      { icon: "🗑️", title: "Grocery Stores Discard Food", body: "Unsold food is discarded instead of donated." },
+      { icon: "🍽️", title: "Restaurant Overproduction", body: "Restaurants produce more food than they sell." },
+      { icon: "📦", title: "Poor Distribution Systems", body: "Surplus food cannot reach food banks in time." }
+    ],
+    solutions: [
+      { icon: "🚑", title: "Food Rescue Program", body: "Volunteers collect extra food and redistribute it." },
+      { icon: "♻️", title: "Composting Program", body: "Food scraps are turned into soil nutrients." },
+      { icon: "🔗", title: "Donation Networks", body: "Build a system that connects donors to shelters." }
+    ],
+    events: [
+      { icon: "❄️", title: "Refrigeration Failure", body: "Food spoils unexpectedly. The challenge remains unsolved.", type: "bad" },
+      { icon: "🚗", title: "Volunteer Drivers", body: "Extra drivers help distribute food. Gain a bonus solve!", type: "good" },
+      { icon: "⏱️", title: "Delivery Delay", body: "Logistics problems slow things down. Lose a turn.", type: "neutral" }
+    ]
+  },
+  {
+    name: "Level 3 – Sustainability",
+    short: "Sustainability",
+    color: "#4a90c4",
+    description: "The food system must become environmentally and socially sustainable.",
+    challenges: [
+      { icon: "🌪️", title: "Climate Impacts", body: "Extreme weather disrupts food production." },
+      { icon: "📚", title: "Lack of Agricultural Education", body: "Few people know sustainable farming practices." },
+      { icon: "🌍", title: "Limited Local Farming", body: "Communities rely heavily on imported food." }
+    ],
+    solutions: [
+      { icon: "🏙️", title: "Urban Agriculture", body: "Grow food in cities using rooftops and vertical farms." },
+      { icon: "🎓", title: "Agricultural Education", body: "Teach communities how to farm sustainably." },
+      { icon: "🔄", title: "Local Food Networks", body: "Connect farmers, markets, and communities." }
+    ],
+    events: [
+      { icon: "☀️", title: "Drought", body: "Crops struggle to grow. Fall back to the previous level!", type: "bad" },
+      { icon: "💰", title: "Government Grant", body: "A new grant provides support. Gain an extra solution card.", type: "good" },
+      { icon: "📜", title: "Policy Rollback", body: "Regulations change. Lose progress on one solved challenge.", type: "bad" }
+    ]
+  }
+];
+
+// ═══════════════════════════════════════════════════
+// GAME STATE
+// ═══════════════════════════════════════════════════
+let state = {
+  phase: 'title', // title | challenge | solve | event | advance | win | lose
+  level: 0,
+  solvedCount: 0,
+  hand: [], // indices of solutions available
+  currentChallenge: null,
+  currentEvent: null,
+  usedChallenges: [[], [], []],
+  skipNext: false,
+  bonusSolve: false,
+  extraCard: false
+};
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startGame() {
+  // Hide title
+  document.getElementById('title-screen').style.opacity = '0';
+  setTimeout(() => {
+    document.getElementById('title-screen').style.display = 'none';
+    document.getElementById('hud').style.display = 'block';
+    document.getElementById('info-btn').style.display = 'flex';
+    state.hand = [0, 1, 2];
+    state.usedChallenges = [[], [], []];
+    zoomToLevel(0);
+    setTimeout(() => beginLevel(), 800);
+  }, 800);
+}
+
+function beginLevel() {
+  const lv = LEVELS[state.level];
+  updateLevelIndicator();
+  updateSolvedPips();
+  showNarrative(
+    lv.name,
+    lv.description + " Draw a Challenge card to begin.",
+    () => drawChallenge()
+  );
+}
+
+function drawChallenge() {
+  const lv = LEVELS[state.level];
+  const available = lv.challenges.filter((_, i) => !state.usedChallenges[state.level].includes(i));
+
+  if (available.length === 0 || state.solvedCount >= 3) {
+    checkAdvance();
+    return;
+  }
+
+  if (state.skipNext) {
+    state.skipNext = false;
+    toast("⚡ Volunteer Support! Skipping this challenge.");
+    state.solvedCount++;
+    updateSolvedPips();
+    if (state.solvedCount >= 3) { checkAdvance(); return; }
+    setTimeout(() => drawChallenge(), 1200);
+    return;
+  }
+
+  // Pick random unused challenge
+  const idx = lv.challenges.indexOf(available[Math.floor(Math.random() * available.length)]);
+  state.currentChallenge = idx;
+  state.usedChallenges[state.level].push(idx);
+  state.phase = 'challenge';
+
+  showCardPanel('challenge', [lv.challenges[idx]], lv.color, 'Challenge Drawn', null);
+  setTimeout(() => showSolutionHand(), 1000);
+}
+
+function showSolutionHand() {
+  const lv = LEVELS[state.level];
+  const handEl = document.getElementById('solution-hand');
+  const rowEl = document.getElementById('hand-row');
+  rowEl.innerHTML = '';
+
+  state.hand.forEach((si, hi) => {
+    const sol = lv.solutions[si % lv.solutions.length];
+    const card = makeCardEl(sol, 'solution', lv.color, hi);
+    card.onclick = () => playSolution(si, hi);
+    rowEl.appendChild(card);
+  });
+
+  handEl.style.display = 'flex';
+}
+
+function playSolution(solIdx, handIdx) {
+  document.getElementById('solution-hand').style.display = 'none';
+  document.getElementById('card-panel').style.display = 'none';
+
+  const lv = LEVELS[state.level];
+  const sol = lv.solutions[solIdx % lv.solutions.length];
+
+  // Remove played card from hand and add a new one (cycle)
+  state.hand.splice(handIdx, 1);
+  const nextIdx = (solIdx + 3) % 3;
+  if (!state.hand.includes(nextIdx)) state.hand.push(nextIdx);
+
+  showNarrative(
+    "Solution Played: " + sol.title,
+    sol.body + " Now drawing an Event card...",
+    () => drawEvent()
+  );
+}
+
+function drawEvent() {
+  const lv = LEVELS[state.level];
+  const eventPool = lv.events;
+  const ev = eventPool[Math.floor(Math.random() * eventPool.length)];
+  state.currentEvent = ev;
+
+  let typeClass = 'event-' + ev.type;
+  showCardPanel(typeClass, [ev], lv.color, 'Event!', null);
+
+  setTimeout(() => {
+    applyEvent(ev);
+  }, 2000);
+}
+
+function applyEvent(ev) {
+  document.getElementById('card-panel').style.display = 'none';
+  const title = ev.title;
+  const body = ev.body;
+
+  if (ev.type === 'good') {
+    if (title.includes('Volunteer Support')) state.skipNext = true;
+    if (title.includes('Volunteer Drivers')) {
+      state.solvedCount = Math.min(3, state.solvedCount + 2);
+    }
+    if (title.includes('Government Grant')) {
+      state.hand.push(Math.floor(Math.random() * 3));
+      toast("💰 Government Grant! Extra solution card added.");
+    }
+    state.solvedCount = Math.min(3, state.solvedCount + 1);
+    updateSolvedPips();
+    showNarrative("✅ " + title, body + " Challenge solved!", () => {
+      if (state.solvedCount >= 3) checkAdvance();
+      else drawChallenge();
+    });
+  } else if (ev.type === 'bad') {
+    if (title.includes('Drought') && state.level > 0) {
+      showNarrative("🌵 Setback! " + title, body, () => {
+        fallBack();
+      });
+      return;
+    }
+    if (title.includes('Policy Rollback') && state.solvedCount > 0) {
+      state.solvedCount = Math.max(0, state.solvedCount - 1);
+      updateSolvedPips();
+      toast("📜 Policy Rollback – lost one progress point.");
+    }
+    if (title.includes('Store Closes') || title.includes('Refrigeration')) {
+      // Challenge fails, put it back
+      state.usedChallenges[state.level].pop();
+    }
+    showNarrative("⚠️ Setback: " + title, body, () => drawChallenge());
+  } else {
+    // neutral
+    showNarrative("⏸ " + title, body, () => drawChallenge());
+  }
+}
+
+function checkAdvance() {
+  if (state.solvedCount >= 3) {
+    if (state.level >= 2) {
+      winGame();
+    } else {
+      showNarrative(
+        "🎉 Level Complete!",
+        "You've solved the challenges on this floor. Climb to the next level!",
+        () => advanceLevel()
+      );
+    }
+  } else {
+    drawChallenge();
+  }
+}
+
+function advanceLevel() {
+  state.level++;
+  state.solvedCount = 0;
+  state.usedChallenges[state.level] = [];
+  updatePips();
+  updateSolvedPips();
+  zoomToLevel(state.level);
+  setTimeout(() => beginLevel(), 800);
+}
+
+function fallBack() {
+  if (state.level > 0) {
+    state.level--;
+    state.solvedCount = Math.max(0, state.solvedCount - 1);
+    updatePips();
+    updateSolvedPips();
+    zoomToLevel(state.level);
+    toast("⬇️ Fallen back to " + LEVELS[state.level].short + "!");
+    setTimeout(() => beginLevel(), 1000);
+  } else {
+    showNarrative("⚠️ Setback", "The drought hits hard, but you hold your ground.", () => drawChallenge());
+  }
+}
+
+function winGame() {
+  zoomOut();
+  document.getElementById('card-panel').style.display = 'none';
+  document.getElementById('solution-hand').style.display = 'none';
+  document.getElementById('narrative-box').style.display = 'none';
+  const endEl = document.getElementById('end-screen');
+  endEl.className = '';
+  endEl.style.display = 'flex';
+  document.getElementById('end-title').textContent = '🌳 Seed to Sky!';
+  document.getElementById('end-text').textContent =
+    'You\'ve built a thriving, sustainable food system. From a single seed to the sky above — hunger has been outgrown. The tower blooms.';
+}
+
+function resetGame() {
+  document.getElementById('end-screen').style.display = 'none';
+  document.getElementById('hud').style.display = 'block';
+  state = {
+    phase: 'title',
+    level: 0,
+    solvedCount: 0,
+    hand: [0, 1, 2],
+    currentChallenge: null,
+    currentEvent: null,
+    usedChallenges: [[], [], []],
+    skipNext: false,
+    bonusSolve: false,
+    extraCard: false
+  };
+  updatePips();
+  updateSolvedPips();
+  zoomToLevel(0);
+  setTimeout(() => beginLevel(), 600);
+}
+
+// ═══════════════════════════════════════════════════
+// UI HELPERS
+// ═══════════════════════════════════════════════════
+function makeCardEl(cardData, typeClass, levelColor, delay) {
+  const card = document.createElement('div');
+  card.className = 'card ' + typeClass;
+  card.style.animationDelay = (delay * 0.1) + 's';
+  card.style.setProperty('--rot', (Math.random() * 6 - 3) + 'deg');
+
+  const typeLabel = typeClass.replace('-', ' ').replace('event ', 'Event – ');
+
+  card.innerHTML = `
+    <div class="card-type">${typeLabel}</div>
+    <div class="card-icon">${cardData.icon}</div>
+    <div class="card-title">${cardData.title}</div>
+    <div class="card-body">${cardData.body}</div>
+  `;
+  return card;
+}
+
+function showCardPanel(typeClass, cards, levelColor, phaseText, callback) {
+  const panel = document.getElementById('card-panel');
+  const row = document.getElementById('cards-row');
+  const phaseLabel = document.getElementById('phase-label');
+
+  phaseLabel.textContent = phaseText;
+  row.innerHTML = '';
+  cards.forEach((c, i) => {
+    const el = makeCardEl(c, typeClass, levelColor, i);
+    if (callback) el.onclick = callback;
+    row.appendChild(el);
+  });
+  panel.style.display = 'flex';
+}
+
+let narrativeCallback = null;
+function showNarrative(title, text, callback) {
+  document.getElementById('narrative-box').style.display = 'block';
+  document.getElementById('narrative-title').textContent = title;
+  document.getElementById('narrative-text').textContent = text;
+  narrativeCallback = callback;
+}
+
+function narrativeContinue() {
+  document.getElementById('narrative-box').style.display = 'none';
+  if (narrativeCallback) { narrativeCallback(); narrativeCallback = null; }
+}
+
+function updateLevelIndicator() {
+  document.getElementById('level-indicator').textContent = LEVELS[state.level].name;
+}
+
+function updatePips() {
+  for (let i = 0; i < 3; i++) {
+    const pip = document.getElementById('pip-' + (i + 1));
+    pip.className = 'tower-pip l' + (i + 1);
+    if (i < state.level) pip.classList.add('done');
+    else if (i === state.level) pip.classList.add('active');
+  }
+  updateLevelIndicator();
+}
+
+function updateSolvedPips() {
+  const container = document.getElementById('solved-pips');
+  container.innerHTML = '';
+  for (let i = 0; i < 3; i++) {
+    const pip = document.createElement('div');
+    pip.className = 'solved-pip' + (i < state.solvedCount ? ' filled' : '');
+    container.appendChild(pip);
+  }
+}
+
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('visible');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('visible'), 3000);
+}
+
+function showInstructions() {
+  showNarrative(
+    "How to Play",
+    "Each turn: (1) A Challenge card appears. (2) Choose a Solution from your hand. (3) An Event card fires — good, bad, or neutral. Solve 3 challenges per level to climb to the next floor. Reach the top to win!\n\nSome events push you back down — hunger is cyclical. Work together to outgrow it.",
+    null
+  );
+  document.getElementById('narrative-btn').style.display = narrativeCallback ? 'inline-block' : 'inline-block';
+}
+
+// ═══════════════════════════════════════════════════
+// AMBIENT PARTICLES (DOM)
+// ═══════════════════════════════════════════════════
+function spawnDOMParticles() {
+  const container = document.getElementById('particles');
+  for (let i = 0; i < 18; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = Math.random() * 100 + 'vw';
+    p.style.animationDuration = (8 + Math.random() * 12) + 's';
+    p.style.animationDelay = (Math.random() * 10) + 's';
+    p.style.setProperty('--dx', (Math.random() * 60 - 30) + 'px');
+    p.style.width = p.style.height = (2 + Math.random() * 4) + 'px';
+    const colors = ['#7ab648', '#c9a84c', '#4a90c4', '#ffffff'];
+    p.style.background = colors[Math.floor(Math.random() * colors.length)];
+    container.appendChild(p);
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════
+initThree();
+spawnDOMParticles();
+</script>
+</body>
+</html>
